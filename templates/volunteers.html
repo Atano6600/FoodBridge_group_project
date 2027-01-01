@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Volunteer applications{% endblock %}
+{% block content %}
+<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <p class="eyebrow">Rubayat Samee · Feature 4</p><h1 class="page-title">Volunteer applications</h1>
+    <p class="mt-2 text-sm text-slate-500">Review public registrations, check availability and approve volunteers for assignments.</p>
+  </div>
+  <a class="secondary-button" href="{{ url_for('register_volunteer') }}" target="_blank" rel="noopener">Open public registration ↗</a>
+</div>
+
+<div class="mt-6 grid gap-3 sm:grid-cols-3">
+  <a class="rounded-2xl border border-amber-200 bg-amber-50 p-4" href="{{ url_for('volunteers', status='pending') }}">
+    <p class="text-xs font-bold uppercase tracking-wider text-amber-800">Awaiting review</p>
+    <p class="mt-1 font-display text-3xl font-extrabold text-amber-900">{{ pending_count }}</p>
+  </a>
+  <a class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4" href="{{ url_for('volunteers', status='approved') }}">
+    <p class="text-xs font-bold uppercase tracking-wider text-emerald-800">Approved</p>
+    <p class="mt-1 text-sm font-bold text-emerald-900">Ready for assignment</p>
+  </a>
+  <a class="rounded-2xl border border-slate-200 bg-white p-4" href="{{ url_for('volunteers', status='all') }}">
+    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">All volunteers</p>
+    <p class="mt-1 text-sm font-bold text-slate-800">View every application</p>
+  </a>
+</div>
+
+<div class="panel-card mt-6">
+  <form method="get" class="mb-5 flex flex-col gap-3 sm:flex-row">
+    <input class="form-input flex-1" type="search" name="q" value="{{ search }}" placeholder="Search name, email, phone or area">
+    <select class="form-input sm:max-w-48" name="status" aria-label="Filter by volunteer status">
+      <option value="all" {{ 'selected' if status_filter == 'all' else '' }}>All statuses</option>
+      <option value="pending" {{ 'selected' if status_filter == 'pending' else '' }}>Pending</option>
+      <option value="approved" {{ 'selected' if status_filter == 'approved' else '' }}>Approved</option>
+      <option value="inactive" {{ 'selected' if status_filter == 'inactive' else '' }}>Inactive</option>
+    </select>
+    <button class="secondary-button" type="submit">Filter</button>
+    {% if search or status_filter != 'all' %}<a class="secondary-button text-center" href="{{ url_for('volunteers') }}">Clear</a>{% endif %}
+  </form>
+
+  <div class="overflow-x-auto">
+    <table class="data-table">
+      <thead><tr><th>Volunteer</th><th>Contact</th><th>Area</th><th>Availability</th><th>Skills</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
+      <tbody>
+      {% for volunteer in volunteers %}
+        <tr>
+          <td><div class="font-bold text-slate-800">{{ volunteer.name }}</div><div class="mt-1 text-xs text-slate-400">#{{ volunteer.volunteer_id }}</div></td>
+          <td><div class="text-sm">{{ volunteer.email }}</div><div class="mt-1 text-xs text-slate-400">{{ volunteer.phone }}</div></td>
+          <td class="min-w-36">{{ volunteer.address }}</td>
+          <td class="min-w-48"><div class="text-xs font-semibold text-slate-700">{{ volunteer.available_days or 'Not provided' }}</div><div class="mt-1 text-xs text-slate-400">{{ volunteer.working_hour or 'No time slots selected' }}</div></td>
+          <td class="min-w-32 text-xs">{{ volunteer.skills or 'Not specified' }}</td>
+          <td><span class="status-pill {{ 'status-green' if volunteer.volunteer_status == 'approved' else 'status-amber' if volunteer.volunteer_status == 'pending' else 'status-gray' }}">{{ volunteer.volunteer_status }}</span></td>
+          <td>
+            <div class="flex items-center justify-end gap-2">
+              <a class="table-action" href="{{ url_for('volunteer_edit',volunteer_id=volunteer.volunteer_id) }}">Edit</a>
+              {% if volunteer.volunteer_status != 'approved' %}
+                <form method="post" action="{{ url_for('volunteer_approve', volunteer_id=volunteer.volunteer_id) }}" onsubmit="return confirm('Approve this volunteer? They will become selectable for assignments.')">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="table-action" type="submit">Approve</button>
+                </form>
+              {% endif %}
+              {% if volunteer.volunteer_status == 'approved' or volunteer.volunteer_status == 'pending' %}
+                <form method="post" action="{{ url_for('volunteer_deactivate', volunteer_id=volunteer.volunteer_id) }}" onsubmit="return confirm('Mark this volunteer as inactive?')">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="table-action text-rose-700" type="submit">Deactivate</button>
+                </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="py-12 text-center text-sm text-slate-400">No volunteer applications found for this filter.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="mt-4 text-xs leading-5 text-slate-400">{{ volunteers|length }} volunteer(s) shown. Only approved volunteers appear in the assignment dropdown. Deactivation is blocked while a volunteer has active upcoming assignments.</p>
+</div>
+{% endblock %}

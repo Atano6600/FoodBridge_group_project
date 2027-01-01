@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-3xl">
+  <a class="back-link" href="{{ url_for('assignments') }}">← Back to assignments</a>
+  <p class="eyebrow mt-5">Rubayat Samee · Feature 5 · Volunteer scheduling</p><h1 class="page-title">{{ page_title }}</h1>
+  <p class="mt-2 text-sm text-slate-500">Only approved volunteers and locations that are not closed can be selected. Volunteer day and time availability is checked when you save.</p>
+  <form method="post" class="panel-card mt-6 space-y-5">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div><label class="form-label" for="volunteer_id">Approved volunteer *</label><select class="form-input" id="volunteer_id" name="volunteer_id" required><option value="">Choose a volunteer</option>{% for volunteer in volunteers %}<option value="{{ volunteer.volunteer_id }}" {{ 'selected' if request.form.get('volunteer_id', assignment.volunteer_id if assignment else '')|string == volunteer.volunteer_id|string else '' }}>{{ volunteer.name }} · {{ volunteer.email }}</option>{% endfor %}</select>{% if not volunteers %}<p class="field-help text-amber-700">No approved volunteers are available. Review applications on the <a class="font-bold text-forest-700 underline" href="{{ url_for('volunteers') }}">Volunteers page</a>.</p>{% endif %}</div>
+    <div><label class="form-label" for="location_id">Collection location *</label><select class="form-input" id="location_id" name="location_id" required><option value="">Choose a location</option>{% for location in locations %}<option value="{{ location.location_id }}" {{ 'selected' if request.form.get('location_id', assignment.location_id if assignment else '')|string == location.location_id|string else '' }}>{{ location.location_name }}{% if location.area %} · {{ location.area }}{% endif %}</option>{% endfor %}</select>{% if not locations %}<p class="field-help text-amber-700">No open locations are available. Add a location from the Locations page.</p>{% endif %}</div>
+    <div class="grid gap-5 sm:grid-cols-2"><div><label class="form-label" for="assignment_date">Assignment date *</label><input class="form-input" id="assignment_date" name="assignment_date" type="date" min="{{ today.isoformat() }}" required value="{{ request.form.get('assignment_date', assignment.assignment_date.isoformat() if assignment else '') }}"></div><div><label class="form-label" for="time_slot">Time slot *</label><select class="form-input" id="time_slot" name="time_slot" required><option value="">Choose a time slot</option>{% for slot in time_slots %}<option value="{{ slot }}" {{ 'selected' if (request.form.get('time_slot', assignment.time_slot if assignment else '') == slot) else '' }}>{{ slot }}</option>{% endfor %}</select></div></div>
+    <div class="rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">The volunteer must be approved and available on the selected weekday and time slot. A location cannot have two active volunteers in the same location, date and time slot.</div>
+    <div class="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end"><a class="secondary-button text-center" href="{{ url_for('assignments') }}">Cancel</a><button class="primary-button" type="submit">{{ 'Save changes' if assignment else 'Create assignment' }}</button></div>
+  </form>
+</div>
+{% endblock %}

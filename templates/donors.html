@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}Donor organizations{% endblock %}
+{% block content %}
+<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <p class="eyebrow">Samia Nazim Luba · Feature 1</p><h1 class="page-title">Donor organizations</h1>
+    <p class="mt-2 text-sm text-slate-500">Register organizations and manage their profiles, contact details and verification status.</p>
+  </div>
+  <a class="primary-button" href="{{ url_for('donor_new') }}">＋ Add donor organization</a>
+</div>
+<div class="panel-card mt-7">
+  <form method="get" class="mb-5 flex flex-col gap-3 sm:flex-row">
+    <input class="form-input flex-1" type="search" name="q" value="{{ search }}" placeholder="Search organization, email or contact person">
+    <button class="secondary-button" type="submit">Search</button>
+    {% if search %}<a class="secondary-button text-center" href="{{ url_for('donors') }}">Clear</a>{% endif %}
+  </form>
+  <div class="overflow-x-auto">
+    <table class="data-table">
+      <thead><tr><th>Organization</th><th>Contact</th><th>Type</th><th>Verification</th><th>Account</th><th class="text-right">Actions</th></tr></thead>
+      <tbody>
+      {% for donor in donors %}
+        <tr>
+          <td><div class="font-bold text-slate-800">{{ donor.name }}</div><div class="mt-1 text-xs text-slate-400">{{ donor.email }}</div></td>
+          <td><div class="text-sm">{{ donor.contact_person }}</div><div class="mt-1 text-xs text-slate-400">{{ donor.phone or 'No phone added' }}</div></td>
+          <td><span class="capitalize">{{ donor.organization_type }}</span></td>
+          <td><span class="status-pill {{ 'status-green' if donor.verification_status == 'approved' else 'status-red' if donor.verification_status == 'rejected' else 'status-amber' }}">{{ donor.verification_status }}</span></td>
+          <td><span class="status-pill {{ 'status-green' if donor.account_status == 'active' else 'status-gray' }}">{{ donor.account_status }}</span></td>
+          <td><div class="flex items-center justify-end gap-2">
+            <a class="table-action" href="{{ url_for('donor_edit', organization_id=donor.organization_id) }}">Edit</a>
+            <form method="post" action="{{ url_for('donor_toggle_status', organization_id=donor.organization_id) }}" onsubmit="return confirm('Change this donor account status?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="table-action {{ 'text-rose-700' if donor.account_status == 'active' else 'text-forest-700' }}" type="submit">{{ 'Deactivate' if donor.account_status == 'active' else 'Activate' }}</button>
+            </form>
+            <form method="post" action="{{ url_for('donor_delete', organization_id=donor.organization_id) }}" onsubmit="return confirm('Permanently delete this donor and its login account?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button
+                class="table-action text-rose-700 {{ 'table-action-disabled' if donor.listing_count > 0 else '' }}"
+                type="submit"
+                {% if donor.listing_count > 0 %}
+                  disabled
+                  title="Cannot permanently delete: this donor has food listing records. Deactivate instead."
+                  aria-label="Delete unavailable because this donor has food listing records"
+                {% endif %}
+              >Delete</button>
+            </form>
+          </div></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="py-12 text-center text-sm text-slate-400">No donor organizations found. Add the first donor to get started.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="mt-4 text-xs text-slate-400">{{ donors|length }} donor organization(s) shown. Delete is disabled for donors with food listing records; deactivate those donors instead.</p>
+</div>
+{% endblock %}

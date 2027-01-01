@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}FoodBridge{% endblock %} · Food Donation Management</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: { extend: { colors: {
+        forest: { 50: '#effaf6', 100: '#d8f3e7', 500: '#16845b', 600: '#116b4a', 700: '#10563d', 900: '#123b2e' },
+        ink: '#172b25'
+      }, boxShadow: { soft: '0 18px 50px rgba(20, 55, 42, .08)' } } }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800">
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+      <a href="{{ url_for('dashboard') if session.get('user_id') else url_for('login') }}" class="flex items-center gap-3">
+        <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-forest-600 text-xl text-white shadow-sm">♧</span>
+        <span>
+          <span class="block font-display text-lg font-extrabold tracking-tight text-ink">FoodBridge</span>
+          <span class="block text-[10px] font-bold uppercase tracking-[.19em] text-slate-400">Food Donation Management</span>
+        </span>
+      </a>
+      {% if session.get('user_id') %}
+      <nav class="hidden items-center gap-1 md:flex">
+        <a class="nav-link {{ 'nav-active' if request.endpoint == 'dashboard' else '' }}" href="{{ url_for('dashboard') }}">Dashboard</a>
+        {% if signed_in_role == 'admin' %}
+          <a class="nav-link" href="{{ url_for('donors') }}">Donors</a>
+          <a class="nav-link" href="{{ url_for('recipients') }}">Recipients</a>
+          <a class="nav-link" href="{{ url_for('volunteers') }}">Volunteers</a>
+          <a class="nav-link" href="{{ url_for('food_listings') }}">Food</a>
+          <a class="nav-link" href="{{ url_for('donation_requests') }}">Requests</a>
+          <a class="nav-link" href="{{ url_for('locations') }}">Locations</a>
+          <a class="nav-link" href="{{ url_for('assignments') }}">Assignments</a>
+          <a class="nav-link" href="{{ url_for('pickup_scheduling') }}">Schedule</a>
+          <a class="nav-link" href="{{ url_for('collection_tracking') }}">Track collection</a>
+          <a class="nav-link" href="{{ url_for('food_requirements') }}">Requirements</a>
+          <a class="nav-link" href="{{ url_for('donation_history') }}">History</a>
+        {% elif signed_in_role == 'donor' %}
+          <a class="nav-link" href="{{ url_for('my_profile') }}">My profile</a>
+          <a class="nav-link" href="{{ url_for('food_listings') }}">My food</a>
+          <a class="nav-link" href="{{ url_for('donation_requests') }}">Requests</a>
+          <a class="nav-link" href="{{ url_for('food_requirements') }}">Money pledges</a>
+          <a class="nav-link" href="{{ url_for('pickup_scheduling') }}">Pickups</a>
+          <a class="nav-link" href="{{ url_for('donation_history') }}">History</a>
+        {% elif signed_in_role == 'recipient' %}
+          <a class="nav-link" href="{{ url_for('my_recipient_profile') }}">My profile</a>
+          <a class="nav-link" href="{{ url_for('food_listings') }}">Available food</a>
+          <a class="nav-link" href="{{ url_for('donation_requests') }}">My requests</a>
+          <a class="nav-link" href="{{ url_for('food_requirements') }}">Food requirements</a>
+          <a class="nav-link" href="{{ url_for('pickup_scheduling') }}">Collection schedule</a>
+          <a class="nav-link" href="{{ url_for('donation_history') }}">History</a>
+        {% endif %}
+      </nav>
+      <div class="flex items-center gap-3">
+        <div class="hidden text-right sm:block">
+          <p class="text-sm font-bold text-slate-700">{{ signed_in_name }}</p>
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{{ signed_in_role }}</p>
+        </div>
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700">Sign out</button>
+        </form>
+      </div>
+      {% else %}
+      <div class="flex items-center gap-2">
+        <a href="{{ url_for('login') }}" class="rounded-xl px-2 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 sm:px-3 sm:text-sm">Sign in</a>
+        <a href="{{ url_for('register_volunteer') }}" class="rounded-xl bg-forest-600 px-3 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-forest-700 sm:px-4 sm:text-sm">Join as volunteer</a>
+        <a href="{{ url_for('register_donor') }}" class="hidden rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-bold text-slate-600 transition hover:bg-slate-50 sm:inline-flex sm:text-sm">Register as donor</a>
+        <a href="{{ url_for('register_recipient') }}" class="hidden rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-bold text-slate-600 transition hover:bg-slate-50 sm:inline-flex sm:text-sm">Register as recipient</a>
+      </div>
+      {% endif %}
+    </div>
+    {% if session.get('user_id') %}
+    <div class="border-t border-slate-100 bg-white px-4 py-2 md:hidden">
+      <div class="mx-auto flex max-w-7xl gap-2 overflow-x-auto">
+        <a class="mobile-nav-link" href="{{ url_for('dashboard') }}">Dashboard</a>
+        {% if signed_in_role == 'admin' %}
+          <a class="mobile-nav-link" href="{{ url_for('donors') }}">Donors</a><a class="mobile-nav-link" href="{{ url_for('recipients') }}">Recipients</a>
+          <a class="mobile-nav-link" href="{{ url_for('volunteers') }}">Volunteers</a><a class="mobile-nav-link" href="{{ url_for('food_listings') }}">Food</a>
+          <a class="mobile-nav-link" href="{{ url_for('donation_requests') }}">Requests</a><a class="mobile-nav-link" href="{{ url_for('locations') }}">Locations</a>
+          <a class="mobile-nav-link" href="{{ url_for('assignments') }}">Assignments</a><a class="mobile-nav-link" href="{{ url_for('pickup_scheduling') }}">Schedule</a><a class="mobile-nav-link" href="{{ url_for('collection_tracking') }}">Track collection</a>
+          <a class="mobile-nav-link" href="{{ url_for('food_requirements') }}">Requirements</a><a class="mobile-nav-link" href="{{ url_for('donation_history') }}">History</a>
+        {% elif signed_in_role == 'donor' %}
+          <a class="mobile-nav-link" href="{{ url_for('my_profile') }}">Profile</a><a class="mobile-nav-link" href="{{ url_for('food_listings') }}">Food</a>
+          <a class="mobile-nav-link" href="{{ url_for('donation_requests') }}">Requests</a><a class="mobile-nav-link" href="{{ url_for('food_requirements') }}">Pledges</a>
+          <a class="mobile-nav-link" href="{{ url_for('pickup_scheduling') }}">Pickups</a><a class="mobile-nav-link" href="{{ url_for('donation_history') }}">History</a>
+        {% elif signed_in_role == 'recipient' %}
+          <a class="mobile-nav-link" href="{{ url_for('my_recipient_profile') }}">Profile</a><a class="mobile-nav-link" href="{{ url_for('food_listings') }}">Food</a>
+          <a class="mobile-nav-link" href="{{ url_for('donation_requests') }}">Requests</a><a class="mobile-nav-link" href="{{ url_for('food_requirements') }}">Requirements</a>
+          <a class="mobile-nav-link" href="{{ url_for('pickup_scheduling') }}">Collections</a><a class="mobile-nav-link" href="{{ url_for('donation_history') }}">History</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="mb-6 space-y-2">
+          {% for category, message in messages %}
+            <div class="flash-message {{ 'flash-success' if category == 'success' else 'flash-danger' if category == 'danger' else 'flash-warning' if category == 'warning' else 'flash-info' }}" role="status">
+              <span>{{ message }}</span>
+              <button type="button" class="ml-4 text-lg leading-none opacity-60 hover:opacity-100" onclick="this.parentElement.remove()" aria-label="Dismiss">×</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="mt-12 border-t border-slate-200 bg-white">
+    <div class="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+      <span>FoodBridge · CSE370 project</span>
+      <span>Flask · MySQL · Direct SQL queries · No ORM</span>
+    </div>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

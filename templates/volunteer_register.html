@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block title %}Volunteer registration{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-3xl">
+  <div class="mb-6">
+    <p class="eyebrow">Join the FoodBridge community</p>
+    <h1 class="page-title">Register as a volunteer</h1>
+    <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Tell us a little about yourself and when you can help. Your application will be reviewed by a FoodBridge administrator before you can be assigned to a collection.</p>
+  </div>
+
+  <form method="post" class="panel-card space-y-6" autocomplete="on">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div class="sm:col-span-2">
+        <label class="form-label" for="name">Full name *</label>
+        <input class="form-input" id="name" name="name" type="text" maxlength="120" autocomplete="name" placeholder="Enter your full name" required value="{{ request.form.get('name', '') }}">
+      </div>
+      <div>
+        <label class="form-label" for="email">Email address *</label>
+        <input class="form-input" id="email" name="email" type="email" maxlength="150" inputmode="email" autocomplete="email" placeholder="you@example.com" required value="{{ request.form.get('email', '') }}">
+      </div>
+      <div>
+        <label class="form-label" for="phone">Contact number *</label>
+        <input class="form-input" id="phone" name="phone" type="tel" maxlength="30" inputmode="tel" autocomplete="tel" placeholder="+8801XXXXXXXXX" required value="{{ request.form.get('phone', '') }}">
+        <p class="field-help">Include your country code if possible.</p>
+      </div>
+      <div class="sm:col-span-2">
+        <label class="form-label" for="address">Area / address *</label>
+        <input class="form-input" id="address" name="address" type="text" maxlength="255" autocomplete="street-address" placeholder="For example, Dhanmondi, Dhaka" required value="{{ request.form.get('address', '') }}">
+      </div>
+    </div>
+
+    <div class="border-t border-slate-100 pt-5">
+      <h2 class="section-title">When are you available?</h2>
+      <p class="mt-1 text-sm text-slate-500">Choose every day and time period that normally works for you. You can update your availability by contacting the administrator.</p>
+      <fieldset class="mt-4">
+        <legend class="form-label">Available days *</legend>
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {% for day in volunteer_days %}
+            <label class="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700">
+              <input class="h-4 w-4 accent-forest-600" type="checkbox" name="available_days" value="{{ day }}" {% if day in request.form.getlist('available_days') %}checked{% endif %}>
+              <span>{{ day }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <fieldset class="mt-5">
+        <legend class="form-label">Available time slots *</legend>
+        <div class="grid gap-2 sm:grid-cols-3">
+          {% for slot in volunteer_time_options %}
+            <label class="flex min-h-12 items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700">
+              <input class="h-4 w-4 accent-forest-600" type="checkbox" name="working_hour" value="{{ slot }}" {% if slot in request.form.getlist('working_hour') %}checked{% endif %}>
+              <span>
+                {% if slot == 'Morning' %}Morning <span class="font-normal text-slate-500">(08:00–12:00)</span>
+                {% elif slot == 'Afternoon' %}Afternoon <span class="font-normal text-slate-500">(12:00–16:00)</span>
+                {% else %}Evening <span class="font-normal text-slate-500">(16:00–20:00)</span>{% endif %}
+              </span>
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="border-t border-slate-100 pt-5">
+      <h2 class="section-title">Skills (optional)</h2>
+      <p class="mt-1 text-sm text-slate-500">Select any skills that may help us match you with suitable work.</p>
+      <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {% for skill in volunteer_skills %}
+          <label class="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700">
+            <input class="h-4 w-4 accent-forest-600" type="checkbox" name="skills" value="{{ skill }}" {% if skill in request.form.getlist('skills') %}checked{% endif %}>
+            <span>{{ skill }}</span>
+          </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">
+      <strong class="text-slate-800">What happens next?</strong><br>
+      Your application is saved as <strong>Pending</strong>. A FoodBridge administrator will review it and approve it before it becomes available for volunteer assignments. You do not need to create a password or website account for this application.
+    </div>
+
+    <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900">
+      Please provide only the information requested here. Do not enter a national ID number, password, or other sensitive identity information in this form.
+    </div>
+
+    <div class="hidden" aria-hidden="true">
+      <label for="website">Leave this field empty</label>
+      <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+    </div>
+
+    <label class="flex items-start gap-3 text-sm leading-6 text-slate-600">
+      <input class="mt-1 h-4 w-4 flex-none accent-forest-600" type="checkbox" name="confirm_information" value="yes" required {% if request.form.get('confirm_information') == 'yes' %}checked{% endif %}>
+      <span>I confirm that the information I provided is correct and that FoodBridge may contact me about this volunteer application. *</span>
+    </label>
+
+    <div class="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+      <a class="secondary-button text-center" href="{{ url_for('login') }}">Back to sign in</a>
+      <button class="primary-button w-full sm:w-auto" type="submit">Submit volunteer application</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

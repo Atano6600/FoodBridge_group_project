@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block title %}Donation History & Distribution Monitoring{% endblock %}
+{% block content %}
+<p class="eyebrow">Atano Singha · Feature 9</p>
+<h1 class="page-title">Donation History &amp; Distribution Monitoring</h1>
+<p class="mt-2 max-w-3xl text-sm text-slate-500">
+  Read completed collection records, review the total quantity successfully distributed,
+  and follow monthly distribution progress.
+</p>
+
+<div class="stat-card mt-6 max-w-sm">
+  <p class="stat-label">Total food distributed</p>
+  <p class="stat-number">{{ '%.2f'|format(total_food|float) }}</p>
+  <p class="stat-note">Only successful collections contribute to this total.</p>
+</div>
+
+<div class="panel-card mt-6">
+  <h2 class="section-title">Monthly distribution progress</h2>
+  {% if monthly %}
+    <div class="mt-6 flex h-64 items-end gap-3 overflow-x-auto border-b border-slate-200 px-2">
+      {% for m in monthly %}
+      <div class="flex h-full min-w-16 flex-1 flex-col items-center justify-end gap-2">
+        <span class="text-xs font-bold text-slate-600">{{ '%.1f'|format(m.total_food|float) }}</span>
+        <div class="w-full max-w-16 rounded-t-lg bg-forest-500"
+             style="height: {{ ((m.total_food|float / max_food * 100) if max_food else 0)|round(0,'ceil') }}%; min-height: 4px"></div>
+        <span class="text-center text-[10px] text-slate-500">{{ m.month_label }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="mt-5 text-sm text-slate-400">
+      No successful distributions have been recorded yet. Monthly progress will appear after a collection is finalized as successful.
+    </p>
+  {% endif %}
+</div>
+
+<div class="panel-card mt-6 overflow-x-auto">
+  <div class="mb-4">
+    <h2 class="section-title">Completed collection records</h2>
+    <p class="mt-1 text-xs text-slate-400">
+      Successful and unsuccessful outcomes are kept here. Only successful collections count toward food distributed and monthly progress.
+    </p>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Food</th>
+        <th>Donor</th>
+        <th>Recipient</th>
+        <th>Location</th>
+        <th>Quantity collected</th>
+        <th>Outcome</th>
+        <th>Completed</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in history %}
+      <tr>
+        <td>{{ row.food_name }}</td>
+        <td>{{ row.donor_name }}</td>
+        <td>{{ row.recipient_name or '—' }}</td>
+        <td>{{ row.location_name }}</td>
+        <td>{{ '%.2f'|format(row.collected_quantity|float) }} {{ row.unit }}</td>
+        <td>
+          <span class="status-pill {{ 'status-green' if row.status == 'successful' else 'status-red' }}">
+            {{ row.status }}
+          </span>
+        </td>
+        <td>{{ row.completed_at.strftime('%d %b %Y') if row.completed_at else '—' }}</td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="7" class="py-8 text-center text-slate-400">No completed collection records yet.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

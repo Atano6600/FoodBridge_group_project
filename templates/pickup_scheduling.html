@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block title %}Pickup Scheduling{% endblock %}
+{% block content %}
+<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <p class="eyebrow">Samia Nazim Luba · Feature 3</p>
+    <h1 class="page-title">Pickup Scheduling &amp; Coordination</h1>
+    <p class="mt-2 max-w-3xl text-sm text-slate-500">
+      Plan when and where an approved food allocation will be collected.
+      Choose the collection location, date, time and pickup person.
+    </p>
+  </div>
+  {% if signed_in_role == 'admin' %}
+    <a class="primary-button" href="{{ url_for('pickup_new') }}">＋ Schedule pickup</a>
+  {% endif %}
+</div>
+
+<div class="panel-card mt-7">
+  <div class="mb-5">
+    <h2 class="section-title">Scheduled pickups</h2>
+    <p class="mt-1 text-xs text-slate-400">
+      {% if signed_in_role == 'admin' %}
+        Create, edit, reschedule or cancel a pickup before collection begins.
+      {% else %}
+        View the approved collection date, time, location and assigned person for your organization.
+      {% endif %}
+    </p>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Food / donor</th>
+          <th>Recipient</th>
+          <th>Collection location</th>
+          <th>Date &amp; time</th>
+          <th>Assigned person</th>
+          <th>Schedule status</th>
+          {% if signed_in_role == 'admin' %}<th>Schedule actions</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in pickups %}
+        <tr>
+          <td>
+            <strong>{{ p.food_name }}</strong>
+            <div class="text-xs text-slate-400">{{ p.donor_name }}</div>
+          </td>
+          <td>{{ p.recipient_name or '—' }}</td>
+          <td>
+            <strong>{{ p.location_name }}</strong>
+            <div class="text-xs text-slate-400">{{ p.full_address }}</div>
+            {% if p.latitude is not none and p.longitude is not none %}
+              <a class="text-xs font-bold text-forest-700" target="_blank" rel="noopener"
+                 href="https://www.google.com/maps?q={{ p.latitude }},{{ p.longitude }}">Open map ↗</a>
+            {% endif %}
+          </td>
+          <td class="whitespace-nowrap">{{ p.scheduled_at.strftime('%d %b %Y, %I:%M %p') }}</td>
+          <td>
+            {% if p.volunteer_name %}
+              Volunteer: {{ p.volunteer_name }}
+            {% elif p.driver_name %}
+              Driver: {{ p.driver_name }}
+            {% else %}
+              Not assigned
+            {% endif %}
+            {% if p.driver_contact %}
+              <div class="text-xs text-slate-400">{{ p.driver_contact }}</div>
+            {% endif %}
+          </td>
+          <td><span class="status-pill status-amber">Scheduled</span></td>
+          {% if signed_in_role == 'admin' %}
+          <td>
+            <div class="flex flex-wrap gap-2">
+              <a class="table-action" href="{{ url_for('pickup_edit', pickup_id=p.pickup_id) }}">Edit schedule</a>
+              <form method="post" action="{{ url_for('pickup_cancel', pickup_id=p.pickup_id) }}"
+                    onsubmit="return confirm('Cancel this pickup schedule?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="table-action text-rose-700">Cancel</button>
+              </form>
+            </div>
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="{{ 7 if signed_in_role == 'admin' else 6 }}" class="py-10 text-center text-slate-400">
+            No scheduled pickups found.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if signed_in_role == 'admin' %}
+  <p class="mt-4 text-sm text-slate-500">
+    When collection is ready to be carried out, open
+    <a class="font-bold text-forest-700 hover:underline" href="{{ url_for('collection_tracking') }}">Collection Tracking</a>
+    to record arrival and the final outcome.
+  </p>
+{% endif %}
+{% endblock %}

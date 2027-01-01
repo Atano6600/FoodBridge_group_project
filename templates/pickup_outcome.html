@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Record collection result{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-2xl">
+  <a class="back-link" href="{{ url_for('collection_tracking') }}">← Back to collection tracking</a>
+  <p class="eyebrow mt-5">Atano Singha · Feature 8 · Pickup #{{ pickup.pickup_id }}</p><h1 class="page-title">Record collection outcome</h1>
+  <div class="panel-card mt-6">
+    <div class="grid gap-4 sm:grid-cols-2"><div><p class="field-caption">Food item</p><p class="mt-1 font-bold">{{ pickup.food_name }}</p></div><div><p class="field-caption">Collection point</p><p class="mt-1 font-bold">{{ pickup.location_name }}</p></div><div><p class="field-caption">Assigned person</p><p class="mt-1 font-semibold">{% if pickup.volunteer_name %}Volunteer: {{ pickup.volunteer_name }}{% elif pickup.driver_name %}Driver: {{ pickup.driver_name }}{% else %}Not assigned{% endif %}</p></div><div><p class="field-caption">Scheduled</p><p class="mt-1 font-semibold">{{ pickup.scheduled_at.strftime('%d %b %Y, %I:%M %p') }}</p></div><div><p class="field-caption">Allocated quantity</p><p class="mt-1 font-semibold">{{ '%.2f'|format(pickup.allocated_quantity|float) }} {{ pickup.unit }}</p></div><div><p class="field-caption">Arrival recorded</p><p class="mt-1 font-semibold">{{ pickup.arrived_at.strftime('%d %b %Y, %I:%M %p') if pickup.arrived_at else 'Not recorded' }}</p></div></div>
+    <form method="post" class="mt-7 space-y-5 border-t border-slate-100 pt-6">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div><label class="form-label" for="outcome">Collection outcome *</label><select class="form-input" id="outcome" name="outcome" required><option value="successful">Successful collection</option><option value="unsuccessful">Unsuccessful collection</option></select></div>
+      <div><label class="form-label" for="collected_quantity">Collected quantity *</label><div class="flex items-center gap-3"><input class="form-input" id="collected_quantity" name="collected_quantity" type="number" min="0" step="0.01" value="0" required><span class="text-sm font-semibold text-slate-500">{{ pickup.unit }}</span></div><p class="field-help">Enter 0 for an unsuccessful collection. A successful collection must be greater than 0 and cannot exceed the remaining allocation.</p></div>
+      <div class="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end"><a class="secondary-button text-center" href="{{ url_for('collection_tracking') }}">Cancel</a><button class="primary-button" type="submit">Finalize collection result</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

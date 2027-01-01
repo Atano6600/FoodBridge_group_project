@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Volunteer assignments{% endblock %}
+{% block content %}
+<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div><p class="eyebrow">Rubayat Samee · Feature 5</p><h1 class="page-title">Volunteer assignments</h1><p class="mt-2 text-sm text-slate-500">Assign approved volunteers to a location, date and time slot. Locations are managed from the Locations page.</p></div>
+  <a class="primary-button" href="{{ url_for('assignment_new') }}">＋ New assignment</a>
+</div>
+<div class="panel-card mt-7">
+  <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div><h2 class="section-title">Assignment records</h2><p class="mt-1 text-xs text-slate-400">One active volunteer is allowed per location and time slot.</p></div>
+    <form method="get"><select class="form-input min-w-40" name="status" onchange="this.form.submit()"><option value="all" {{ 'selected' if status_filter == 'all' else '' }}>All statuses</option><option value="active" {{ 'selected' if status_filter == 'active' else '' }}>Active</option><option value="completed" {{ 'selected' if status_filter == 'completed' else '' }}>Completed</option><option value="cancelled" {{ 'selected' if status_filter == 'cancelled' else '' }}>Cancelled</option></select></form>
+  </div>
+  <div class="overflow-x-auto"><table class="data-table"><thead><tr><th>Volunteer</th><th>Location</th><th>Date</th><th>Time slot</th><th>Status</th><th class="text-right">Actions</th></tr></thead><tbody>
+    {% for item in assignments %}
+      <tr><td><div class="font-bold">{{ item.volunteer_name }}</div><div class="text-xs text-slate-400">{{ item.volunteer_email }}</div></td><td><div class="font-medium">{{ item.location_name }}</div><div class="text-xs text-slate-400">{{ item.area or '' }}</div></td><td class="whitespace-nowrap">{{ item.assignment_date.strftime('%d %b %Y') }}</td><td>{{ item.time_slot }}</td><td><span class="status-pill {{ 'status-green' if item.status == 'active' else 'status-gray' if item.status == 'completed' else 'status-red' }}">{{ item.status }}</span></td><td><div class="flex justify-end gap-2">{% if item.status == 'active' %}<a class="table-action" href="{{ url_for('assignment_edit', assignment_id=item.assignment_id) }}">Edit</a><form method="post" action="{{ url_for('assignment_complete', assignment_id=item.assignment_id) }}" onsubmit="return confirm('Mark this assignment as completed?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="table-action" type="submit">Complete</button></form><form method="post" action="{{ url_for('assignment_cancel', assignment_id=item.assignment_id) }}" onsubmit="return confirm('Cancel this assignment?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="table-action text-rose-700" type="submit">Cancel</button></form>{% else %}<span class="text-xs text-slate-400">No actions</span>{% endif %}</div></td></tr>
+    {% else %}
+      <tr><td colspan="6" class="py-12 text-center text-sm text-slate-400">No assignments found. Approve a volunteer and add a location, then create an assignment.</td></tr>
+    {% endfor %}
+  </tbody></table></div>
+</div>
+<div class="mt-5 rounded-2xl border border-sky-100 bg-sky-50 p-4 text-sm leading-6 text-sky-900"><strong>Scheduling rule:</strong> The MySQL database enforces a unique key for active assignments at the same location, date and time slot. The rule is not only checked in the form; it is also protected by the database.</div>
+{% endblock %}

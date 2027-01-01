@@ -1,0 +1,357 @@
+FOODBRIDGE - UPDATED PROJECT GUIDE
+==================================
+
+This version follows the latest 370-GR07 project feature PDF. It includes all
+9 features across Samia, Rubayat and Atano. The code is kept beginner-friendly:
+Flask routes, HTML forms, direct SQL queries and MySQL tables. No ORM is used.
+
+IMPORTANT: KEEP A BACKUP OF YOUR CURRENT PROJECT AND DATABASE BEFORE UPDATING.
+
+
+1. WHAT IS INCLUDED
+-------------------
+SAMIA NAZIM LUBA - DONOR & FOOD MANAGEMENT
+1. Donor Registration and Management
+   - Donor organizations can register.
+   - Admin can add, edit, approve/reject and deactivate donor profiles.
+   - Donors can update their own profile.
+
+2. Surplus Food Listing
+   - Approved donors can publish food name, category, quantity and unit.
+   - Preparation and expiry date/time are recorded.
+   - Donors can edit a listing or remove it from availability.
+   - Removed listings are marked inactive, not permanently erased.
+
+3. Pickup Scheduling & Coordination
+   - Admin schedules a pickup against an approved food allocation.
+   - Admin selects the collection location, date and time, then assigns an approved volunteer OR a driver.
+   - Admin can edit, reschedule or cancel a planned pickup.
+   - Donors and recipients can view their related scheduled pickups.
+   - This feature handles planning only; arrival and collection outcomes are recorded separately.
+
+RUBAYAT SAMEE - RECIPIENT & DONATION REQUESTS
+4. Recipient/Volunteer Registration and Management
+   - Charities, shelters and other recipient organizations can register as recipients.
+   - Volunteers can apply using a phone or computer.
+   - Admin reviews and approves/rejects recipient organizations and volunteers.
+   - Volunteers do not have their own login accounts in this version; admin manages them.
+
+5. Location Management & Volunteer Assignment
+   - Admin adds/edits collection locations, address, area, contact, hours and coordinates.
+   - The coordinates create an Open Map link to Google Maps.
+   - Admin assigns an approved volunteer to a location, date and time slot.
+   - The volunteer must have selected that weekday and time slot as available.
+   - One volunteer cannot have two active assignments at the same date/time.
+   - One location cannot have two active volunteers in the same date/time slot.
+   - The location page displays active upcoming volunteer assignments.
+
+6. Monetary Donation & Food Requirement Management
+   - Recipient organizations publish food name, quantity and estimated cost per unit.
+   - Donors pledge money toward the requirement.
+   - The page calculates the target amount, total pledged and remaining amount.
+   - The system rejects a pledge greater than the remaining target.
+   - A food requirement can optionally be linked to an active volunteer assignment.
+   - Admin records actual purchased quantity and amount spent.
+   - This is a pledge tracker, NOT an online payment gateway. No money is transferred.
+
+ATANO SINGHA - DISTRIBUTION & MONITORING
+7. Donation Approval and Allocation
+   - Recipient requests a quantity from a donor's available food listing.
+   - The donor who owns the listing OR an admin can approve/reject the request.
+   - Approval creates one ALLOCATION row and reduces the available food quantity.
+   - A unique database key prevents allocating the same request twice.
+
+8. Collection Execution & Outcome Tracking
+   - Admin views already scheduled pickups that are awaiting collection.
+   - Admin records the volunteer's or driver's arrival.
+   - Admin records a successful or unsuccessful collection and enters the actual quantity collected.
+   - The system checks that a successful collected quantity does not exceed the remaining allocation.
+   - This feature does not create, edit, reschedule or cancel pickup schedules.
+
+9. Donation History & Distribution Monitoring
+   - Reads completed collection records after Feature 8 finalizes an outcome.
+   - History shows completed outcomes, total food distributed and monthly progress.
+   - Successful collections contribute to distributed-food totals; unsuccessful attempts remain visible but add zero to the totals.
+
+
+2. IMPORTANT: DATABASE UPDATE
+-----------------------------
+The separation of Features 3, 8 and 9 reuses the existing PICKUP table and its
+existing columns. It does NOT add or rename database tables/columns. If your
+current FoodBridge database is already working, you do not need to run a new
+migration for this feature separation.
+
+There are TWO ways to prepare the database for the project itself. Choose only
+the correct one.
+
+A. IF YOU ALREADY HAVE YOUR OLD FOODBRIDGE DATABASE IN PHPMYADMIN:
+   1. Start MySQL in XAMPP.
+   2. Open phpMyAdmin.
+   3. Click your existing food_donation_db database.
+   4. Open the Import tab (or SQL tab).
+   5. Import/run migration_v2.sql from this updated project ONE TIME ONLY.
+   6. Do NOT import the full schema.sql over your existing database.
+      The migration adds the recipient_other organization type, pickup arrival/driver
+      columns and the two new tables needed for monetary pledges.
+   7. Keep your existing records; the migration does not drop existing tables.
+
+B. IF YOU WANT TO CREATE A BRAND-NEW DATABASE:
+   1. Open phpMyAdmin.
+   2. Import schema.sql from this updated project.
+   3. Do NOT run migration_v2.sql after importing schema.sql.
+
+If you see an error saying a column already exists, the migration may already
+have been run. Do not keep running it repeatedly. Check the PICKUP table's
+columns in phpMyAdmin first.
+
+
+3. OPEN AND RUN THE PROJECT IN VS CODE (WINDOWS)
+-----------------------------------------------
+1. Extract FoodBridge_Updated_Project.zip.
+2. Open the extracted food_donation_system folder in VS Code.
+3. Start MySQL in XAMPP. Start Apache too if you use phpMyAdmin through XAMPP.
+4. Open VS Code Terminal in the food_donation_system folder.
+5. If you already have a working .venv, activate it. Otherwise run:
+
+      py -m venv .venv
+      .venv\Scripts\Activate.ps1
+      python -m pip install --upgrade pip
+      pip install -r requirements.txt
+
+6. Create your .env file:
+   - Copy .env.example.
+   - Rename the copy to .env.
+   - Enter your own MySQL username/password.
+   - Keep DB_NAME=food_donation_db unless your database has a different name.
+   - Keep FLASK_DEBUG=0 for normal project use.
+   - Do not share your real .env file.
+
+7. After the database is ready, run demo data once:
+
+      python seed_data.py
+
+   The script adds demo admin, donor, recipient, volunteers, locations, a food
+   listing, allocation, money pledge and (when possible) an upcoming sample
+   volunteer assignment and pickup. It avoids resetting the listing quantity
+   each time it is run.
+
+8. Start Flask:
+
+      python app.py
+
+9. Open this on your laptop:
+
+      http://127.0.0.1:5000
+
+Keep the terminal open while using the website. Press Ctrl+C to stop Flask.
+
+
+4. DEMO LOGIN ACCOUNTS
+----------------------
+Administrator:
+  Email:    admin@foodbridge.local
+  Password: Admin@12345
+
+Donor:
+  Email:    donor@foodbridge.local
+  Password: Donor@12345
+
+Recipient:
+  Email:    recipient@foodbridge.local
+  Password: Recipient@12345
+
+The demo recipient and donor are already approved. Newly registered real donor
+and recipient accounts begin as pending until the administrator approves them.
+
+
+5. SIMPLE WORKFLOW TO UNDERSTAND THE WHOLE PROJECT
+--------------------------------------------------
+A. DONOR PUBLISHES FOOD
+   Donor logs in -> Food -> fills the food form -> clicks Publish.
+   Flask validates the values and INSERTs a row into FOOD_LISTING.
+
+B. RECIPIENT REQUESTS FOOD
+   Recipient logs in -> Available Food -> enters quantity -> Request.
+   Flask checks recipient approval, listing status and available quantity.
+   It INSERTs a pending row into DONATION_REQUEST.
+
+C. DONOR OR ADMIN APPROVES THE REQUEST
+   Donor/admin opens Requests -> clicks Approve.
+   Flask starts a database transaction, checks quantity and duplicate allocation,
+   INSERTs into ALLOCATION, reduces FOOD_LISTING.quantity_available and changes
+   DONATION_REQUEST.status to approved. The transaction commits all changes
+   together, or rolls them all back if an error occurs.
+
+D. ADMIN CREATES A LOCATION AND ASSIGNS A VOLUNTEER
+   Admin opens Locations -> adds the location and address/coordinates.
+   Volunteer applies through /register/volunteer.
+   Admin opens Volunteers -> edits if needed -> approves the volunteer.
+   Admin opens Assignments -> chooses approved volunteer, location, date and slot.
+   Flask checks the volunteer's selected availability and checks conflicts.
+   MySQL's unique active_slot_key also blocks a second active volunteer at the
+   same location/date/time slot.
+
+E. ADMIN SCHEDULES THE PICKUP (FEATURE 3)
+   Admin opens Pickup Scheduling -> Schedule pickup.
+   Select an approved allocation, location, future date/time, and exactly one:
+   an active approved volunteer assignment OR a driver name.
+   If a volunteer is selected, the pickup time must fall inside the assignment's
+   Morning, Afternoon or Evening time slot.
+   Admin can edit, reschedule or cancel the planned pickup.
+   Donors and recipients can view their related scheduled pickup details.
+
+F. ADMIN RECORDS THE COLLECTION (FEATURE 8)
+   Admin opens Collection Tracking and selects a pickup that is already scheduled.
+   Admin records the volunteer's or driver's arrival.
+   After the collection attempt, admin records successful or unsuccessful and
+   enters the actual quantity collected. The app checks the remaining allocated
+   quantity before a successful outcome is saved.
+   The pickup leaves the awaiting-collection list after its outcome is finalized.
+
+G. MONEY PLEDGE
+   Recipient opens Requirements -> enters food, quantity and estimated cost.
+   Example: 50 kg rice x BDT 60 per kg = BDT 3,000 target.
+   Donor opens Requirements -> pledges BDT 500.
+   The page shows BDT 500 pledged and BDT 2,500 remaining.
+   Admin records how much food was purchased and the amount actually spent.
+   The app blocks purchased quantity greater than the requested quantity.
+
+H. DONATION HISTORY (FEATURE 9)
+   History reads completed successful and unsuccessful collection records.
+   Successful collections contribute to total food distributed and the monthly
+   progress graph. Unsuccessful attempts remain visible in the completed records
+   but contribute zero to distributed-food totals.
+
+
+6. IMPORTANT DATABASE TABLES
+----------------------------
+ORGANIZATION
+  Stores both donor organizations and recipient organizations.
+  organization_type tells whether it is a restaurant, cafeteria, charity, shelter,
+  donor-other organization or recipient_other organization.
+
+USER
+  Stores login email, password hash and role. Donor/recipient users link to an
+  ORGANIZATION row through organization_id.
+
+VOLUNTEER and VOLUNTEER_SKILLS
+  Store volunteer applications, availability, approval status and skills.
+  Skills are separate rows in VOLUNTEER_SKILLS.
+
+LOCATION
+  Stores collection point name, address, area, coordinates, contact, hours/status.
+
+VOLUNTEER_ASSIGNMENT
+  Links one volunteer to one location, date and time slot. active_slot_key is a
+  generated database column. It contains a key only while status='active'. A
+  unique index prevents two active assignments at the same location/date/slot.
+  When completed/cancelled, the generated key becomes NULL and the record remains
+  as history.
+
+FOOD_CATEGORY and FOOD_LISTING
+  FOOD_CATEGORY stores category names. FOOD_LISTING stores donor food, quantity,
+  preparation time and expiry time.
+
+DONATION_REQUEST
+  Stores the recipient's requested quantity and review status.
+
+ALLOCATION
+  Stores the quantity approved for one request. request_id is UNIQUE, so one
+  request cannot be allocated twice.
+
+PICKUP
+  Stores the approved allocation, collection location, scheduled date/time,
+  optional volunteer assignment OR driver details, arrival time, completion time,
+  collection result and actual collected quantity.
+  Feature 3 creates/updates the schedule. Feature 8 records arrival and outcome.
+  Feature 9 reads completed rows for donation history and distribution summaries.
+  These are separate responsibilities using the same PICKUP record; no extra
+  table is needed.
+
+FOOD_REQUIREMENT
+  Stores the recipient's food requirement, quantity, estimated cost and optional
+  volunteer assignment.
+
+MONEY_DONATION
+  Stores each donor's pledged amount against a FOOD_REQUIREMENT. It records a
+  pledge only; it does not prove that money was transferred.
+
+
+7. HOW THE CODE WORKS (BEGINNER VERSION)
+---------------------------------------
+Example: a recipient requests 5 kg of rice.
+
+1. The HTML form in food_listings.html sends the selected quantity using POST.
+2. Flask receives it in the food_request() route in app.py.
+3. Python checks that the recipient is approved and the listing has enough food.
+4. SQL INSERT INTO DONATION_REQUEST saves the request in MySQL as pending.
+5. Flask redirects the browser to the Food page. The Requests page uses SQL SELECT
+   to retrieve the request and displays it in donation_requests.html.
+
+What is POST?
+  POST is the HTTP method used when a form sends information to the server, such
+  as a new food request, registration or update.
+
+What is a query?
+  A query is an SQL instruction sent to MySQL. SELECT reads data; INSERT adds a
+  row; UPDATE changes a row; DELETE removes a row. This project uses parameterized
+  queries (%s placeholders) so user-entered values are passed separately from SQL.
+
+What is a transaction?
+  A transaction groups related SQL changes. For example, approving a food request
+  creates an allocation and reduces listing quantity. Both should succeed together.
+  COMMIT saves all changes; ROLLBACK cancels the group if something fails.
+
+What is a route?
+  A route connects a URL to a Python function. For example, /food is handled by
+  food_listings() in app.py. The function reads from MySQL and passes rows to
+  food_listings.html. Jinja replaces template variables with actual database
+  values and Flask sends the finished HTML page to the browser.
+
+
+8. TESTING VOLUNTEER REGISTRATION FROM A PHONE
+---------------------------------------------
+1. Run Flask on your laptop using python app.py.
+2. On the laptop, open Command Prompt and run ipconfig.
+3. Find the Wi-Fi IPv4 Address, for example 192.168.x.x.
+4. Connect your phone to the same Wi-Fi network.
+5. Open this address on the phone, replacing LAPTOP-IP with the laptop's IP:
+
+      http://LAPTOP-IP:5000/register/volunteer
+
+   Recipient registration is:
+
+      http://LAPTOP-IP:5000/register/recipient
+
+127.0.0.1 on the phone means the phone itself, not your laptop. If Windows
+Firewall asks, allow Python on a Private network only. Do not expose Flask's
+development server to the public internet.
+
+
+9. WHAT IS NOT INCLUDED (BE HONEST IN VIVA)
+------------------------------------------
+- Monetary donation is pledge recording only. There is no bKash, Nagad, card or
+  bank payment gateway.
+- Volunteer applicants do not receive their own login account in this version.
+- Location coordinates open Google Maps; there is no embedded live map/API.
+- Admin records arrival time manually in the Collection Tracking page.
+- This is an academic local-development project, not a production deployment.
+
+
+10. FILES CHANGED OR ADDED
+--------------------------
+app.py                  Flask routes, role checks, validation and SQL transactions.
+schema.sql              Full schema for a new database, including the two new tables.
+migration_v2.sql        One-time update for the previous database.
+seed_data.py            Demo users and example records.
+database.py             Existing MySQL connection/query helpers (retained).
+templates/              Registration, profile, food, request, location, assignment,
+                        pickup_scheduling.html (Feature 3),
+                        collection_tracking.html (Feature 8),
+                        pickup_outcome.html (Feature 8),
+                        donation_history.html (Feature 9), and other pages.
+static/css/app.css      Existing site styles plus form labels and page styling.
+README.md               Full setup and feature documentation.
+UPDATED_PROJECT_GUIDE.txt This beginner-friendly guide.
+
+END OF GUIDE

@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}Collection Tracking{% endblock %}
+{% block content %}
+<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <p class="eyebrow">Atano Singha · Feature 8</p>
+    <h1 class="page-title">Collection Execution &amp; Outcome Tracking</h1>
+    <p class="mt-2 max-w-3xl text-sm text-slate-500">
+      Handle pickups that have already been scheduled. Record the volunteer's
+      or driver's arrival, then enter the collection result and actual quantity.
+    </p>
+  </div>
+  <a class="secondary-button" href="{{ url_for('pickup_scheduling') }}">View pickup schedules</a>
+</div>
+
+<div class="panel-card mt-7">
+  <div class="mb-5">
+    <h2 class="section-title">Pickups awaiting collection</h2>
+    <p class="mt-1 text-xs text-slate-400">
+      This page does not schedule, edit or cancel pickups. A pickup leaves this list after its outcome is finalized.
+    </p>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Food</th>
+          <th>Donor</th>
+          <th>Recipient</th>
+          <th>Scheduled location &amp; time</th>
+          <th>Volunteer / driver</th>
+          <th>Arrival</th>
+          <th>Collection action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in pickups %}
+        <tr>
+          <td>
+            <strong>{{ p.food_name }}</strong>
+            <div class="text-xs text-slate-400">{{ p.unit }}</div>
+          </td>
+          <td>{{ p.donor_name }}</td>
+          <td>{{ p.recipient_name or '—' }}</td>
+          <td>
+            <strong>{{ p.location_name }}</strong>
+            <div class="text-xs text-slate-400">{{ p.full_address }}</div>
+            <div class="mt-1 whitespace-nowrap text-xs">{{ p.scheduled_at.strftime('%d %b %Y, %I:%M %p') }}</div>
+          </td>
+          <td>
+            {% if p.volunteer_name %}
+              Volunteer: {{ p.volunteer_name }}
+            {% elif p.driver_name %}
+              Driver: {{ p.driver_name }}
+            {% else %}
+              Not assigned
+            {% endif %}
+            {% if p.driver_contact %}
+              <div class="text-xs text-slate-400">{{ p.driver_contact }}</div>
+            {% endif %}
+          </td>
+          <td class="text-xs">
+            {% if p.arrived_at %}
+              <span class="font-semibold text-forest-700">Arrived</span>
+              <div>{{ p.arrived_at.strftime('%d %b %Y, %I:%M %p') }}</div>
+            {% else %}
+              <span class="text-slate-400">Not recorded</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="flex flex-wrap gap-2">
+              {% if not p.arrived_at %}
+                <form method="post" action="{{ url_for('pickup_arrived', pickup_id=p.pickup_id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="table-action">Record arrival</button>
+                </form>
+              {% endif %}
+              <a class="table-action" href="{{ url_for('pickup_outcome', pickup_id=p.pickup_id) }}">Record outcome</a>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="py-10 text-center text-slate-400">
+            No pickups are currently awaiting collection.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<p class="mt-4 text-sm text-slate-500">
+  Once an outcome is saved, the completed record is available in
+  <a class="font-bold text-forest-700 hover:underline" href="{{ url_for('donation_history') }}">Donation History</a>.
+</p>
+{% endblock %}

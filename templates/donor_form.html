@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-3xl">
+  <div class="mb-6">
+    <a class="back-link" href="{{ url_for('login') if public_form else url_for('donors') }}">← {{ 'Back to sign in' if public_form else 'Back to donors' }}</a>
+    <p class="eyebrow mt-5">Samia Nazim Luba · Feature 1 · Donor management</p>
+    <h1 class="page-title">{{ page_title }}</h1>
+    <p class="mt-2 text-sm text-slate-500">Register and maintain the organization’s contact details and verification information.</p>
+  </div>
+  <form method="post" class="panel-card space-y-6">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="grid gap-5 sm:grid-cols-2">
+      <div class="sm:col-span-2">
+        <label class="form-label" for="name">Organization name *</label>
+        <input class="form-input" id="name" name="name" required maxlength="150" value="{{ request.form.get('name', donor.name if donor else '') }}" placeholder="e.g. Green Table Restaurant">
+      </div>
+      <div>
+        <label class="form-label" for="organization_type">Organization type *</label>
+        {% set selected_type = request.form.get('organization_type', donor.organization_type if donor else 'restaurant') %}
+        <select class="form-input" id="organization_type" name="organization_type" required>
+          <option value="restaurant" {{ 'selected' if selected_type == 'restaurant' else '' }}>Restaurant</option>
+          <option value="cafeteria" {{ 'selected' if selected_type == 'cafeteria' else '' }}>Cafeteria</option>
+          <option value="other" {{ 'selected' if selected_type == 'other' else '' }}>Other organization</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="contact_person">Contact person *</label>
+        <input class="form-input" id="contact_person" name="contact_person" required maxlength="120" value="{{ request.form.get('contact_person', donor.contact_person if donor else '') }}" placeholder="Full name">
+      </div>
+      <div>
+        <label class="form-label" for="email">Organization email *</label>
+        <input class="form-input" id="email" name="email" type="email" required maxlength="150" value="{{ request.form.get('email', donor.email if donor else '') }}" placeholder="contact@example.com">
+      </div>
+      <div>
+        <label class="form-label" for="phone">Phone number</label>
+        <input class="form-input" id="phone" name="phone" maxlength="30" value="{{ request.form.get('phone', donor.phone if donor else '') }}" placeholder="01XXXXXXXXX">
+      </div>
+      <div class="sm:col-span-2">
+        <label class="form-label" for="address">Full address</label>
+        <textarea class="form-input min-h-24" id="address" name="address" rows="3" maxlength="255" placeholder="Organization address">{{ request.form.get('address', donor.address if donor else '') }}</textarea>
+      </div>
+      {% if public_form or not donor %}
+        <div>
+          <label class="form-label" for="password">{{ 'Create password' if public_form else 'Temporary login password' }} *</label>
+          <input class="form-input" id="password" name="password" type="password" minlength="8" required autocomplete="new-password">
+          <p class="field-help">Use at least 8 characters.</p>
+        </div>
+        {% if public_form %}
+        <div>
+          <label class="form-label" for="confirm_password">Confirm password *</label>
+          <input class="form-input" id="confirm_password" name="confirm_password" type="password" minlength="8" required autocomplete="new-password">
+        </div>
+        {% endif %}
+      {% endif %}
+      {% if donor and not public_form %}
+        <div>
+          <label class="form-label" for="verification_status">Verification status</label>
+          {% set verify = request.form.get('verification_status', donor.verification_status) %}
+          <select class="form-input" id="verification_status" name="verification_status">
+            <option value="pending" {{ 'selected' if verify == 'pending' else '' }}>Pending</option>
+            <option value="approved" {{ 'selected' if verify == 'approved' else '' }}>Approved</option>
+            <option value="rejected" {{ 'selected' if verify == 'rejected' else '' }}>Rejected</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label" for="account_status">Account status</label>
+          {% set acct = request.form.get('account_status', donor.account_status) %}
+          <select class="form-input" id="account_status" name="account_status">
+            <option value="active" {{ 'selected' if acct == 'active' else '' }}>Active</option>
+            <option value="inactive" {{ 'selected' if acct == 'inactive' else '' }}>Inactive</option>
+          </select>
+        </div>
+      {% endif %}
+    </div>
+    {% if public_form %}
+      <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">New donor registrations start with <strong>Pending</strong> verification. An administrator can review and approve the profile.</div>
+    {% endif %}
+    <div class="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+      <a class="secondary-button text-center" href="{{ url_for('login') if public_form else url_for('donors') }}">Cancel</a>
+      <button class="primary-button" type="submit">{{ 'Create donor account' if public_form else 'Save donor profile' }}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
